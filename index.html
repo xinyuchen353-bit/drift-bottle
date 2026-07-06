@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漂流瓶 · 人生困惑，快問快答</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sea-deep: #081B29;
+    --sea-mid: #123B52;
+    --sea-glow: #1F5C72;
+    --paper: #F4ECD8;
+    --paper-warm: #FBF7EC;
+    --paper-edge: #E4D3AA;
+    --ink: #26313A;
+    --ink-soft: #5B6670;
+    --coral: #E2704C;
+    --coral-dark: #B24E30;
+    --foam: #DCEFEA;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Noto Sans TC', sans-serif;
+    background: radial-gradient(ellipse at top, var(--sea-glow) 0%, var(--sea-mid) 45%, var(--sea-deep) 100%);
+    color: var(--foam);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 56px 20px 60px;
+  }
+  header { text-align: center; margin-bottom: 36px; }
+  h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: 0.18em;
+    margin: 0 0 10px;
+    color: #fff;
+  }
+  header p { margin: 0; font-size: 14px; opacity: 0.75; }
+
+  .card {
+    background: var(--paper);
+    color: var(--ink);
+    width: min(560px, 92vw);
+    border-radius: 6px;
+    padding: 40px clamp(20px, 5vw, 40px);
+    position: relative;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.35), 0 0 0 1px var(--paper-edge);
+    transform: rotate(-0.3deg);
+  }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 1px solid var(--paper-edge); }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 8px 14px;
+    border: none;
+    background: transparent;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--coral-dark); border-bottom-color: var(--coral); }
+
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 16px;
+    line-height: 1.8;
+    padding: 16px;
+    border: 1px solid var(--paper-edge);
+    border-radius: 4px;
+    background: var(--paper-warm);
+    color: var(--ink);
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--coral); outline-offset: 1px; }
+  textarea:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+  button.primary {
+    margin-top: 16px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 4px;
+    background: var(--coral);
+    color: #fff;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+  }
+  button.primary:hover { background: var(--coral-dark); }
+  button.primary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .question-display {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 18px;
+    line-height: 1.9;
+    padding: 20px;
+    background: var(--paper-warm);
+    border-left: 3px solid var(--coral);
+    margin-bottom: 20px;
+    white-space: pre-wrap;
+  }
+
+  .status-msg { margin-top: 14px; font-size: 14px; text-align: center; min-height: 18px; }
+  .status-msg.error { color: var(--coral-dark); }
+  .status-msg.success { color: #2E7D5B; }
+
+  .bottle-wrap { display: flex; justify-content: center; padding: 20px 0 8px; }
+  .bottle-wrap svg { animation: bob 3s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .bottle-wrap svg { animation: none; } }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-10px) rotate(3deg); }
+  }
+  .loading-text { text-align: center; color: var(--ink-soft); margin: 0; }
+  .empty-text { text-align: center; color: var(--ink-soft); margin: 0 0 16px; }
+
+  .wall-link {
+    margin-top: 28px;
+    color: var(--foam);
+    opacity: 0.85;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .wall-link:hover { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>漂 流 瓶</h1>
+  <p>人生困惑，快問快答 — 把問題投入海裡，或撈起一封等待回音的信</p>
+</header>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab-btn active" id="tabSubmit" type="button">投遞問題</button>
+    <button class="tab-btn" id="tabCatch" type="button">捕撈瓶子</button>
+  </div>
+
+  <div id="panelSubmit">
+    <textarea id="questionInput" maxlength="500" placeholder="寫下你的困惑……"></textarea>
+    <button class="primary" id="submitBtn" type="button">封入瓶中，投入海裡</button>
+    <div class="status-msg" id="submitStatus"></div>
+  </div>
+
+  <div id="panelCatch" style="display:none;">
+    <div id="catchInitial">
+      <button class="primary" id="catchBtn" type="button">撈起一個瓶子</button>
+    </div>
+
+    <div id="catchLoading" style="display:none;">
+      <div class="bottle-wrap">
+        <svg width="56" height="72" viewBox="0 0 56 72" fill="none" aria-hidden="true">
+          <path d="M22 6h12v10c0 2 2 3 3 5l3 6c1.5 3 2 6 2 9v28a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V36c0-3 .5-6 2-9l3-6c1-2 3-3 3-5V6z"
+            stroke="#B24E30" stroke-width="2" fill="#F4ECD8"/>
+          <rect x="21" y="3" width="14" height="6" rx="2" fill="#B24E30"/>
+          <line x1="18" y1="46" x2="38" y2="46" stroke="#E2704C" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <p class="loading-text">正在海裡尋找還沒被回覆的瓶子……</p>
+    </div>
+
+    <div id="catchEmpty" style="display:none;">
+      <p class="empty-text">海裡暫時沒有還在等待的瓶子了，晚點再回來看看吧。</p>
+    </div>
+
+    <div id="catchResult" style="display:none;">
+      <div class="question-display" id="caughtQuestion"></div>
+      <textarea id="answerInput" maxlength="1000" placeholder="寫下你的回覆……"></textarea>
+      <button class="primary" id="answerBtn" type="button">封好回信，放回海裡</button>
+      <div class="status-msg" id="answerStatus"></div>
+    </div>
+  </div>
+</div>
+
+<a href="wall.html" class="wall-link">查看已經被回覆的瓶中信 →</a>
+
+<script src="config.js"></script>
+<script>
+  const tabSubmit = document.getElementById('tabSubmit');
+  const tabCatch = document.getElementById('tabCatch');
+  const panelSubmit = document.getElementById('panelSubmit');
+  const panelCatch = document.getElementById('panelCatch');
+
+  function switchTab(which) {
+    const isSubmit = which === 'submit';
+    tabSubmit.classList.toggle('active', isSubmit);
+    tabCatch.classList.toggle('active', !isSubmit);
+    panelSubmit.style.display = isSubmit ? 'block' : 'none';
+    panelCatch.style.display = isSubmit ? 'none' : 'block';
+  }
+  tabSubmit.onclick = () => switchTab('submit');
+  tabCatch.onclick = () => switchTab('catch');
+
+  // 投遞問題
+  document.getElementById('submitBtn').onclick = async () => {
+    const input = document.getElementById('questionInput');
+    const status = document.getElementById('submitStatus');
+    const btn = document.getElementById('submitBtn');
+    const question = input.value.trim();
+
+    if (!question) {
+      status.textContent = '寫點什麼再投遞吧。';
+      status.className = 'status-msg error';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = '投遞中……';
+    status.className = 'status-msg';
+
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'submit', question })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      input.value = '';
+      status.textContent = '瓶子已經漂向大海了，謝謝你的分享。';
+      status.className = 'status-msg success';
+    } catch (err) {
+      status.textContent = '投遞失敗：' + err.message;
+      status.className = 'status-msg error';
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // 捕撈
+  let caughtRow = null;
+
+  document.getElementById('catchBtn').onclick = async () => {
+    document.getElementById('catchInitial').style.display = 'none';
+    document.getElementById('catchEmpty').style.display = 'none';
+    document.getElementById('catchResult').style.display = 'none';
+    document.getElementById('catchLoading').style.display = 'block';
+
+    try {
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=catch`);
+      const data = await res.json();
+      document.getElementById('catchLoading').style.display = 'none';
+
+      if (data.error) throw new Error(data.error);
+
+      if (data.empty) {
+        document.getElementById('catchEmpty').style.display = 'block';
+        document.getElementById('catchInitial').style.display = 'block';
+        return;
+      }
+
+      caughtRow = data.row;
+      document.getElementById('caughtQuestion').textContent = data.question;
+      document.getElementById('catchResult').style.display = 'block';
+    } catch (err) {
+      document.getElementById('catchLoading').style.display = 'none';
+      document.getElementById('catchInitial').style.display = 'block';
+      alert('撈取失敗：' + err.message);
+    }
+  };
+
+  document.getElementById('answerBtn').onclick = async () => {
+    const input = document.getElementById('answerInput');
+    const status = document.getElementById('answerStatus');
+    const btn = document.getElementById('answerBtn');
+    const answer = input.value.trim();
+
+    if (!answer) {
+      status.textContent = '寫點什麼再放回海裡吧。';
+      status.className = 'status-msg error';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = '傳送中……';
+    status.className = 'status-msg';
+
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'answer', row: caughtRow, answer })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      status.textContent = '回信已經放回海裡了，謝謝你。';
+      status.className = 'status-msg success';
+      input.value = '';
+
+      setTimeout(() => {
+        document.getElementById('catchResult').style.display = 'none';
+        document.getElementById('catchInitial').style.display = 'block';
+        status.textContent = '';
+      }, 1800);
+    } catch (err) {
+      status.textContent = '傳送失敗：' + err.message;
+      status.className = 'status-msg error';
+    } finally {
+      btn.disabled = false;
+    }
+  };
+</script>
+
+</body>
+</html>

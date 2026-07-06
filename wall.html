@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>已回覆的瓶中信 · 漂流瓶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sea-deep: #081B29;
+    --sea-mid: #123B52;
+    --sea-glow: #1F5C72;
+    --paper: #F4ECD8;
+    --paper-edge: #E4D3AA;
+    --ink: #26313A;
+    --ink-soft: #5B6670;
+    --coral: #E2704C;
+    --coral-dark: #B24E30;
+    --foam: #DCEFEA;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Noto Sans TC', sans-serif;
+    background: radial-gradient(ellipse at top, var(--sea-glow) 0%, var(--sea-mid) 45%, var(--sea-deep) 100%);
+    color: var(--foam);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 56px 20px 60px;
+  }
+  header { text-align: center; margin-bottom: 40px; }
+  h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    font-size: 30px;
+    letter-spacing: 0.14em;
+    margin: 0 0 12px;
+    color: #fff;
+  }
+  .back-link {
+    color: var(--foam);
+    opacity: 0.85;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .back-link:hover { opacity: 1; }
+
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px;
+    width: min(1000px, 94vw);
+  }
+  .postcard {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 24px;
+    box-shadow: 0 16px 30px rgba(0,0,0,0.3), 0 0 0 1px var(--paper-edge);
+  }
+  .postcard .q {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.7;
+    margin: 0 0 14px;
+    white-space: pre-wrap;
+  }
+  .postcard .q::before { content: 'Q. '; color: var(--coral-dark); }
+  .postcard .a {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  .postcard .a::before { content: 'A. '; font-weight: 700; color: var(--ink); }
+
+  .empty-msg, .loading-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--foam);
+    opacity: 0.8;
+    font-size: 15px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>已回覆的瓶中信</h1>
+  <a href="index.html" class="back-link">← 回到投瓶頁面</a>
+</header>
+
+<div class="wall" id="wall">
+  <p class="loading-msg" id="loadingMsg">正在打撈已經回覆的瓶子……</p>
+</div>
+
+<script src="config.js"></script>
+<script>
+  (async () => {
+    const wall = document.getElementById('wall');
+    try {
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      wall.innerHTML = '';
+
+      if (!data.list || data.list.length === 0) {
+        wall.innerHTML = '<p class="empty-msg">還沒有已經回覆的瓶中信，晚點再回來看看。</p>';
+        return;
+      }
+
+      data.list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'postcard';
+
+        const q = document.createElement('p');
+        q.className = 'q';
+        q.textContent = item.question;
+
+        const a = document.createElement('p');
+        a.className = 'a';
+        a.textContent = item.answer;
+
+        card.appendChild(q);
+        card.appendChild(a);
+        wall.appendChild(card);
+      });
+    } catch (err) {
+      wall.innerHTML = `<p class="empty-msg">載入失敗：${err.message}</p>`;
+    }
+  })();
+</script>
+
+</body>
+</html>
