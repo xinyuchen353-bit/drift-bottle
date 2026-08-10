@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>漂流瓶 · 人生困惑，快問快答</title>
+<title>腦動漂流計畫</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -37,8 +37,8 @@
   h1 {
     font-family: 'Noto Serif TC', serif;
     font-weight: 700;
-    font-size: 34px;
-    letter-spacing: 0.18em;
+    font-size: 30px;
+    letter-spacing: 0.1em;
     margin: 0 0 10px;
     color: #fff;
   }
@@ -86,6 +86,24 @@
   }
   textarea:focus { outline: 2px solid var(--coral); outline-offset: 1px; }
   textarea:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .file-row input[type="file"] { font-size: 13px; max-width: 100%; }
+  .file-preview {
+    margin-top: 10px;
+    max-width: 100%;
+    max-height: 160px;
+    border-radius: 4px;
+    display: none;
+    border: 1px solid var(--paper-edge);
+  }
 
   button.primary {
     margin-top: 16px;
@@ -144,7 +162,7 @@
 <body>
 
 <header>
-  <h1>漂 流 瓶</h1>
+  <h1>腦動漂流計畫</h1>
   <p>人生困惑，快問快答 — 把問題投入海裡，或撈起一封等待回音的信</p>
 </header>
 
@@ -184,6 +202,13 @@
     <div id="catchResult" style="display:none;">
       <div class="question-display" id="caughtQuestion"></div>
       <textarea id="answerInput" maxlength="1000" placeholder="寫下你的回覆……"></textarea>
+
+      <div class="file-row">
+        <label for="answerImage">附上一張圖片（選填）：</label>
+        <input type="file" id="answerImage" accept="image/*">
+      </div>
+      <img id="answerImagePreview" class="file-preview" alt="預覽圖">
+
       <button class="primary" id="answerBtn" type="button">封好回信，放回海裡</button>
       <div class="status-msg" id="answerStatus"></div>
     </div>
@@ -245,6 +270,54 @@
     }
   };
 
+  // 圖片預覽 + 壓縮
+  const answerImageInput = document.getElementById('answerImage');
+  const answerImagePreview = document.getElementById('answerImagePreview');
+  let pendingImage = null; // { data: base64字串(不含前綴), mimeType: 'image/jpeg' }
+
+  answerImageInput.onchange = () => {
+    const file = answerImageInput.files[0];
+    if (!file) {
+      pendingImage = null;
+      answerImagePreview.style.display = 'none';
+      return;
+    }
+    resizeImageFile(file, 1000).then(result => {
+      pendingImage = result;
+      answerImagePreview.src = 'data:' + result.mimeType + ';base64,' + result.data;
+      answerImagePreview.style.display = 'block';
+    }).catch(() => {
+      pendingImage = null;
+      answerImagePreview.style.display = 'none';
+      alert('這張圖片沒辦法讀取，換一張試試看。');
+    });
+  };
+
+  // 把圖片縮到最大寬度 maxWidth，轉成 base64，避免檔案過大
+  function resizeImageFile(file, maxWidth) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          const base64 = dataUrl.split(',')[1];
+          resolve({ data: base64, mimeType: 'image/jpeg' });
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   // 捕撈
   let caughtRow = null;
 
@@ -297,7 +370,7 @@
       const res = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'answer', row: caughtRow, answer })
+        body: JSON.stringify({ action: 'answer', row: caughtRow, answer, image: pendingImage })
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -305,6 +378,9 @@
       status.textContent = '回信已經放回海裡了，謝謝你。';
       status.className = 'status-msg success';
       input.value = '';
+      answerImageInput.value = '';
+      answerImagePreview.style.display = 'none';
+      pendingImage = null;
 
       setTimeout(() => {
         document.getElementById('catchResult').style.display = 'none';

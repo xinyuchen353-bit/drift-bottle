@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>已回覆的瓶中信 · 漂流瓶</title>
+<title>已回覆的瓶中信 · 腦動漂流計畫</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -62,6 +62,8 @@
     border-radius: 6px;
     padding: 24px;
     box-shadow: 0 16px 30px rgba(0,0,0,0.3), 0 0 0 1px var(--paper-edge);
+    display: flex;
+    flex-direction: column;
   }
   .postcard .q {
     font-family: 'Noto Serif TC', serif;
@@ -77,10 +79,43 @@
     font-size: 14px;
     line-height: 1.8;
     color: var(--ink-soft);
-    margin: 0;
+    margin: 0 0 12px;
     white-space: pre-wrap;
   }
   .postcard .a::before { content: 'A. '; font-weight: 700; color: var(--ink); }
+
+  .postcard .answer-image {
+    width: 100%;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .like-btn {
+    align-self: flex-start;
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--paper-edge);
+    background: var(--paper);
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .like-btn:hover { border-color: var(--coral); }
+  .like-btn .heart-icon path {
+    fill: none;
+    stroke: var(--coral-dark);
+    stroke-width: 1.8;
+    transition: fill 0.15s ease;
+  }
+  .like-btn.liked { color: var(--coral-dark); border-color: var(--coral); }
+  .like-btn.liked .heart-icon path { fill: var(--coral); }
+  .like-btn:disabled { cursor: default; }
 
   .empty-msg, .loading-msg {
     grid-column: 1 / -1;
@@ -104,6 +139,46 @@
 
 <script src="config.js"></script>
 <script>
+  const LIKED_KEY = 'driftbottle_liked_rows';
+
+  function getLikedRows() {
+    try {
+      return JSON.parse(localStorage.getItem(LIKED_KEY) || '[]');
+    } catch (e) {
+      return [];
+    }
+  }
+  function markRowLiked(row) {
+    const liked = getLikedRows();
+    if (!liked.includes(row)) {
+      liked.push(row);
+      localStorage.setItem(LIKED_KEY, JSON.stringify(liked));
+    }
+  }
+
+  const heartSvg = `<svg class="heart-icon" width="16" height="16" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.2C.4 8.2 2.2 4.5 6 4c2.2-.3 4 1 6 3.2C14 5 15.8 3.7 18 4c3.8.5 5.6 4.2 4 7.8C19.5 16.4 12 21 12 21z"/></svg>`;
+
+  async function handleLike(btn, row) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'like', row })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      markRowLiked(row);
+      btn.classList.add('liked');
+      btn.querySelector('.like-count').textContent = data.likes;
+    } catch (err) {
+      btn.disabled = false;
+      alert('按讚失敗：' + err.message);
+    }
+  }
+
   (async () => {
     const wall = document.getElementById('wall');
     try {
@@ -118,6 +193,8 @@
         return;
       }
 
+      const likedRows = getLikedRows();
+
       data.list.forEach(item => {
         const card = document.createElement('div');
         card.className = 'postcard';
@@ -125,13 +202,34 @@
         const q = document.createElement('p');
         q.className = 'q';
         q.textContent = item.question;
+        card.appendChild(q);
+
+        if (item.image) {
+          const img = document.createElement('img');
+          img.className = 'answer-image';
+          img.src = item.image;
+          img.alt = '回覆附圖';
+          img.loading = 'lazy';
+          card.appendChild(img);
+        }
 
         const a = document.createElement('p');
         a.className = 'a';
         a.textContent = item.answer;
-
-        card.appendChild(q);
         card.appendChild(a);
+
+        const likeBtn = document.createElement('button');
+        likeBtn.className = 'like-btn';
+        likeBtn.type = 'button';
+        const alreadyLiked = likedRows.includes(item.row);
+        if (alreadyLiked) {
+          likeBtn.classList.add('liked');
+          likeBtn.disabled = true;
+        }
+        likeBtn.innerHTML = heartSvg + `<span class="like-count">${item.likes}</span>`;
+        likeBtn.addEventListener('click', () => handleLike(likeBtn, item.row));
+        card.appendChild(likeBtn);
+
         wall.appendChild(card);
       });
     } catch (err) {
