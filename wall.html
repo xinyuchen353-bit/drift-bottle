@@ -84,12 +84,15 @@
   }
   .postcard .a::before { content: 'A. '; font-weight: 700; color: var(--ink); }
 
-  .postcard .answer-image {
-    width: 100%;
-    border-radius: 4px;
+  .postcard .answer-image-link {
+    display: inline-block;
     margin-bottom: 12px;
-    display: block;
+    font-size: 13px;
+    color: var(--coral-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
+  .postcard .answer-image-link:hover { color: var(--ink); }
 
   .like-btn {
     align-self: flex-start;
@@ -205,12 +208,13 @@
         card.appendChild(q);
 
         if (item.image) {
-          const img = document.createElement('img');
-          img.className = 'answer-image';
-          img.src = item.image;
-          img.alt = '回覆附圖';
-          img.loading = 'lazy';
-          card.appendChild(img);
+          const imgLink = document.createElement('a');
+          imgLink.className = 'answer-image-link';
+          imgLink.href = item.image;
+          imgLink.target = '_blank';
+          imgLink.rel = 'noopener';
+          imgLink.textContent = '🖼 查看附圖';
+          card.appendChild(imgLink);
         }
 
         const a = document.createElement('p');
